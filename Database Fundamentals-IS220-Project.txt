@@ -1,0 +1,121 @@
+--Create tables--
+DROP TABLE Employee CASCADE CONSTRAINTS;
+CREATE TABLE Employee(
+SSN CHAR(10),
+emp_name VARCHAR2(10) NOT NULL,
+emp_id CHAR(4),
+CONSTRAINTS emp_pk PRIMARY KEY(SSN));
+
+DROP TABLE Customer CASCADE CONSTRAINTS;
+CREATE TABLE Customer(
+cus_id CHAR(4),
+cus_name VARCHAR2(10) NOT NULL,
+phone_num NUMBER(10),
+emp_SSN CHAR(10),
+CONSTRAINTS cus_pk PRIMARY KEY (cus_id),
+CONSTRAINTS cus_fk FOREIGN KEY (emp_SSN) REFERENCES Employee(SSN));
+
+DROP TABLE Author CASCADE CONSTRAINTS;
+CREATE TABLE Author(
+author_id CHAR(10),
+auther_name VARCHAR2(10) NOT NULL,
+author_Email VARCHAR2(25),
+CONSTRAINTS Author_pk PRIMARY KEY (author_id));
+
+DROP TABLE Book CASCADE CONSTRAINTS;
+CREATE TABLE Book(
+ISBN CHAR(13),
+title VARCHAR2(30) NOT NULL,
+genre VARCHAR2(15) NOT NULL,
+date_of_release DATE,
+author_id CHAR (10),
+cus_id CHAR(4),
+return_date DATE,
+CONSTRAINTS Book_pk PRIMARY KEY (ISBN),
+CONSTRAINTS Book_fk FOREIGN KEY (author_id) REFERENCES Author(author_id),
+CONSTRAINTS Book_fk2 FOREIGN KEY (cus_id) REFERENCES Customer(cus_id));
+
+DROP TABLE Stock CASCADE CONSTRAINTS;
+CREATE TABLE Stock(
+emp_SSN CHAR(10),
+ISBN CHAR(13),
+CONSTRAINTS Stock_fk FOREIGN KEY (emp_SSN) REFERENCES Employee(SSN),
+CONSTRAINTS Stock_fk2 FOREIGN KEY (ISBN) REFERENCES Book(ISBN));
+
+DROP TABLE Publisher CASCADE CONSTRAINTS;
+CREATE TABLE Publisher(
+publisher_name VARCHAR2 (20),
+pub_phone_num NUMBER(10),
+city VARCHAR2(10),
+street VARCHAR2(20),
+ZIP CHAR(5),
+CONSTRAINTS Publisher_pk PRIMARY KEY (publisher_name));
+
+DROP TABLE Publish CASCADE CONSTRAINTS;
+CREATE TABLE Publish(
+ISBN CHAR(13),
+publisher_name VARCHAR2 (20),
+price NUMBER (5,2),
+CONSTRAINTS Publish_fk FOREIGN KEY (ISBN) REFERENCES Book(ISBN),
+CONSTRAINTS Publish_fk2 FOREIGN KEY (publisher_name) REFERENCES Publisher(publisher_name));
+
+--Insert values--
+INSERT INTO Employee VALUES ('1122334455', 'ghadi', 'E001');
+INSERT INTO Employee VALUES ('0123456789', 'raneem', 'E002');
+INSERT INTO Employee VALUES ('0987654321', 'Lmees', 'E003');
+
+INSERT INTO Customer VALUES ('C001', 'Layan', 5544332203, '1122334455');
+INSERT INTO Customer VALUES ('C002', 'Noura', 5322116676, '0123456789');
+INSERT INTO Customer VALUES ('C003', 'Yara', 5477883218, '0987654321');
+
+INSERT INTO Author VALUES ('A001000000', 'Jhon', 'Jhon_email@mail.com');
+INSERT INTO Author VALUES ('A002000000', 'Jane', 'Jane_email@mail.com');
+INSERT INTO Author VALUES ('A003000000', 'Ali', 'Ali_email@mail.com');
+
+INSERT INTO Book VALUES ('9782165873421', 'Introdction to SQL', 'Technology', TO_DATE('2023-01-15', 'YYYY-MM-DD'), 'A001000000', 'C001', TO_DATE('2023-05-15', 'YYYY-MM-DD'));
+INSERT INTO Book VALUES ('9785396442387', 'The C Programming Language', 'Programming', TO_DATE('2001-12-01', 'YYYY-MM-DD'), 'A002000000', 'C002', TO_DATE('2009-05-01', 'YYYY-MM-DD'));
+INSERT INTO Book VALUES ('9784581238764', 'Learning Python', 'Technology', TO_DATE('2013-06-10', 'YYYY-MM-DD'), 'A003000000', 'C003', NULL  );
+
+INSERT INTO Stock VALUES ('1122334455', '9782165873421');
+INSERT INTO Stock VALUES ('0123456789', '9785396442387');
+INSERT INTO Stock VALUES ('0987654321', '9784581238764');
+
+INSERT INTO Publisher VALUES ('Fredrk', 2125551234, 'New York', '5th Ave', '10001');
+INSERT INTO Publisher VALUES ('Yousef', 5588211212, 'Riyadh', 'Olaya St', '10002');
+INSERT INTO Publisher VALUES ('penguin', 2079460958, 'London', 'Oxford St', '10003');
+
+INSERT INTO Publish VALUES ('9782165873421', 'Fredrk', 119.99);
+INSERT INTO Publish VALUES ('9785396442387', 'Yousef', 99.50);
+INSERT INTO Publish VALUES ('9784581238764', 'penguin', 29.50);
+
+
+--Data queries (where clause)--
+select emp_name from Employee where emp_id='E001';
+select author_Email from Author where auther_name like 'J%';
+select title, date_of_release from Book where genre in('Technology','Programming');
+select publisher_name from Publish where price between 24.99 and 100.50;
+select cus_id from Book where return_date < TO_DATE('2020-10-10', 'YYYY-MM-DD');
+
+--Data queries (group by and having clause)--
+SELECT author_id, COUNT(*) AS book_count
+FROM Book
+GROUP BY author_id;
+
+SELECT genre, COUNT(*) AS book_count 
+FROM Book 
+GROUP BY genre 
+HAVING COUNT(*) > 1;
+
+SELECT Customer.cus_name, Book.title
+FROM Customer
+JOIN Book ON Customer.cus_id = Book.cus_id;
+
+SELECT cus_name 
+FROM Customer 
+WHERE cus_id IN (
+SELECT cus_id 
+FROM Book 
+WHERE author_id = (
+SELECT author_id 
+FROM Author 
+WHERE auther_name = 'Ali'));
